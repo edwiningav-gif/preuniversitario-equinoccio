@@ -402,3 +402,5 @@ body.menu-open { overflow: hidden; }
 .swipe.sm { display: none; }
 @media (max-width: 480px) { .swipe.sm { display: flex; } }
 .fn { margin: -6px 0 18px; font-size: 14.5px; color: var(--muted); }
+.fn.after { margin: 14px 0 18px; }
+.fn-in { display: block; margin-top: 8px; font-size: 14.5px; color: var(--muted); }
