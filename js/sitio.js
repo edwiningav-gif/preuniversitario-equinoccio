@@ -24,6 +24,15 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
   window.addEventListener('resize', function () { if (window.innerWidth > 1180) setMenu(false); });
 
+  // Menús desplegables: solo uno abierto a la vez y se cierran al elegir una opción
+  var items = $$('.nav-item');
+  var soltar = function () { var a = document.activeElement; if (a && a.closest && a.closest('.nav-item')) a.blur(); };
+  items.forEach(function (it) {
+    it.addEventListener('mouseenter', function () { var a = document.activeElement; if (a && a.closest && a.closest('.nav-item') && !it.contains(a)) a.blur(); });
+    $$('.drop a', it).forEach(function (a) { a.addEventListener('click', soltar); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') soltar(); });
+
   // Buscador de programas (portada)
   var finder = $('#finder');
   if (finder) {
@@ -57,7 +66,15 @@
       entries.forEach(function (en) {
         if (en.isIntersecting) {
           if (current) current.classList.remove('on');
-          current = map[en.target.id]; if (current) { current.classList.add('on'); try { current.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* nada */ } }
+          current = map[en.target.id];
+          if (current) {
+            current.classList.add('on');
+            // Solo desplaza la barra de pestañas en horizontal; nunca mueve la página
+            var bar = current.parentNode;
+            if (bar && bar.scrollWidth > bar.clientWidth) {
+              bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
+            }
+          }
         }
       });
     }, { rootMargin: '-35% 0px -60% 0px' });
@@ -90,8 +107,16 @@
   });
 
   // Al llegar con un ancla (#seccion), volver a ubicarla cuando terminen de cargar fuentes e imágenes
+  // (solo si la persona todavía no empezó a desplazarse por su cuenta)
   if (location.hash.length > 1) {
-    var fix = function () { var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); };
+    var moved = false;
+    var stop = function () { moved = true; };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, stop, { passive: true, once: true }); });
+    var fix = function () {
+      if (moved) return;
+      var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (t) t.scrollIntoView({ behavior: 'auto' });
+    };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(fix, 60); });
     window.addEventListener('load', function () { setTimeout(fix, 60); });
   }
