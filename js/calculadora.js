@@ -3,129 +3,107 @@
 (function () {
   'use strict';
   var U = {
-    UCE: {
-      nombre: 'Universidad Central del Ecuador', examen: 0.50, grado: 0.50,
-      grupos: [{ id: 'g', nombre: 'Todas las carreras', preguntas: 150 }],
-      nota: 'La UCE toma la nota de evaluación más alta de tus últimos cuatro procesos.'
-    },
+    UCE: { examen: 0.50, grado: 0.50, grupos: [{ nombre: 'Todas las carreras', preguntas: 150 }] },
     EPN: {
-      nombre: 'Escuela Politécnica Nacional', examen: 0.75, grado: 0.25,
+      examen: 0.75, grado: 0.25,
       grupos: [
-        { id: 'ing', nombre: 'Ingeniería, Ciencias y Tecnología', preguntas: 90 },
-        { id: 'adm', nombre: 'Administración de Empresas', preguntas: 50 }
-      ],
-      nota: 'En la EPN, Matemática es habilitante: debes alcanzar su puntaje mínimo para que se califiquen las demás áreas.'
+        { nombre: 'Ingeniería y Ciencias · 90 preguntas', preguntas: 90 },
+        { nombre: 'Administración · 50 preguntas', preguntas: 50 }
+      ]
     },
-    ESPE: {
-      nombre: 'Universidad de las Fuerzas Armadas ESPE', examen: 0.50, grado: 0.50,
-      grupos: [{ id: 'g', nombre: 'Todas las carreras', preguntas: 0 }],
-      nota: 'Ponderación del último protocolo de admisión publicado por la ESPE. Confírmala cuando publique el del nuevo periodo.'
-    }
+    ESPE: { examen: 0.50, grado: 0.50, grupos: [{ nombre: 'Todas las carreras', preguntas: 0 }] }
   };
 
-  var root = document.getElementById('calc');
-  if (!root) return;
-  function $(s) { return root.querySelector(s); }
-  function $$(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+  var form = document.getElementById('calc');
+  if (!form) return;
+  function $(s) { return form.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(form.querySelectorAll(s)); }
   var st = { u: 'UCE', modo: 'nota', grupo: 0 };
+  var res = $('#calc-res'), err = $('#calc-err');
 
   function num(v) {
-    if (v == null) return NaN;
-    v = String(v).trim().replace(/\s/g, '').replace(',', '.');
+    v = String(v || '').trim().replace(/\s/g, '').replace(',', '.');
     if (v === '' || !/^\d*\.?\d*$/.test(v)) return NaN;
     return parseFloat(v);
   }
-  function fmt(n, d) {
-    return n.toLocaleString('es-EC', { minimumFractionDigits: d, maximumFractionDigits: d });
-  }
+  function fmt(n, d) { return n.toLocaleString('es-EC', { minimumFractionDigits: d, maximumFractionDigits: d }); }
   function acciones() {
     var t = 0;
     $$('.aa input[type=checkbox]:checked').forEach(function (c) { t += parseInt(c.value, 10); });
-    t += parseInt($('#aa-vul').value, 10) * 5;
-    return t;
+    return t + parseInt($('#aa-vul').value, 10) * 5;
   }
+  function limpiar() { res.hidden = true; err.textContent = ''; }
+  function pct(x) { return Math.round(x * 100) + ' %'; }
 
-  function pintarUni() {
+  function pintar() {
     var u = U[st.u];
-    $$('.calc-uni .chip').forEach(function (c) { c.setAttribute('aria-pressed', c.getAttribute('data-u') === st.u ? 'true' : 'false'); });
-    $('#calc-peso').innerHTML = 'Examen <b>' + Math.round(u.examen * 100) + ' %</b> · Nota de grado <b>' + Math.round(u.grado * 100) + ' %</b> · Acciones afirmativas: puntos adicionales';
-    var g = $('#calc-grupo-wrap');
-    if (u.grupos.length > 1) {
-      g.hidden = false;
-      $('#calc-grupo').innerHTML = u.grupos.map(function (x, i) { return '<option value="' + i + '">' + x.nombre + ' · ' + x.preguntas + ' preguntas</option>'; }).join('');
-      if (st.grupo >= u.grupos.length) st.grupo = 0;
-      $('#calc-grupo').value = st.grupo;
-    } else { g.hidden = true; st.grupo = 0; }
-    $('#calc-nota-u').textContent = u.nota;
-  }
-  function pintarModo() {
+    $$('.calc-uni button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-u') === st.u ? 'true' : 'false'); });
     $$('.calc-modo button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-m') === st.modo ? 'true' : 'false'); });
+    $('#calc-peso').innerHTML = 'Examen <b>' + pct(u.examen) + '</b> · Nota de grado <b>' + pct(u.grado) + '</b>';
+    var sel = $('#calc-grupo');
+    if (u.grupos.length > 1) {
+      sel.innerHTML = u.grupos.map(function (g, i) { return '<option value="' + i + '">' + g.nombre + '</option>'; }).join('');
+      if (st.grupo >= u.grupos.length) st.grupo = 0;
+      sel.value = st.grupo; sel.hidden = false;
+    } else { sel.hidden = true; st.grupo = 0; }
     $('#f-examen').hidden = st.modo !== 'nota';
     $('#f-meta').hidden = st.modo !== 'meta';
+    var aa = acciones();
+    $('#aa-total').textContent = aa ? '+' + aa : '';
   }
 
   function calcular() {
-    var u = U[st.u], grupo = u.grupos[st.grupo];
-    var nota = num($('#c-nota').value), ex = num($('#c-examen').value), meta = num($('#c-meta').value), aa = acciones();
-    var out = $('#calc-res'), err = [];
-    $('#aa-total').textContent = aa ? '+' + aa + ' puntos' : '';
-    if (isNaN(nota)) { out.className = 'calc-res vacio'; out.innerHTML = '<p>Escribe tu nota de grado para empezar.</p>'; return; }
-    if (nota < 0 || nota > 10) err.push('La nota de grado va de 0 a 10.');
-    var grado = nota * 100; // nota de grado llevada a 1000 puntos
-    var aporteGrado = grado * u.grado;
+    var u = U[st.u], g = u.grupos[st.grupo], aa = acciones();
+    var nota = num($('#c-nota').value);
+    var campo = st.modo === 'nota' ? '#c-examen' : '#c-meta';
+    var valor = num($(campo).value);
+    err.textContent = '';
+    if (isNaN(nota) || nota < 0 || nota > 10) { err.textContent = 'Escribe tu nota de grado, de 0 a 10.'; res.hidden = true; $('#c-nota').focus(); return; }
+    if (isNaN(valor) || valor > 1000 || valor < (st.modo === 'nota' ? 0 : 1)) {
+      err.textContent = st.modo === 'nota' ? 'Escribe tu puntaje del examen, de 0 a 1000.' : 'Escribe tu meta, de 1 a 1000.';
+      res.hidden = true; $(campo).focus(); return;
+    }
+    var grado = nota * 100 * u.grado, html, alerta = false;
 
     if (st.modo === 'nota') {
-      if (isNaN(ex)) { out.className = 'calc-res vacio'; out.innerHTML = '<p>Ahora escribe tu puntaje del examen, sobre 1000.</p>'; return; }
-      if (ex < 0 || ex > 1000) err.push('El puntaje del examen va de 0 a 1000.');
-      if (err.length) { out.className = 'calc-res error'; out.innerHTML = '<p>' + err.join(' ') + '</p>'; return; }
-      var aporteEx = ex * u.examen, total = Math.min(1000, aporteGrado + aporteEx + aa);
-      out.className = 'calc-res';
-      out.innerHTML =
-        '<span class="calc-k">Tu nota de postulación en la ' + st.u + '</span>' +
-        '<div class="calc-big">' + fmt(total, 2) + '<small> / 1000</small></div>' +
-        '<div class="calc-bar" aria-hidden="true"><i style="width:' + (aporteGrado / 10) + '%"></i><i class="ex" style="width:' + (aporteEx / 10) + '%"></i><i class="aa" style="width:' + Math.min(aa, 1000 - aporteGrado - aporteEx) / 10 + '%"></i></div>' +
-        '<ul class="calc-desg">' +
-        '<li><span class="dot"></span><span>Nota de grado ' + fmt(nota, 2) + ' → ' + fmt(grado, 0) + ' × ' + Math.round(u.grado * 100) + ' %</span><b class="v">' + fmt(aporteGrado, 2) + '</b></li>' +
-        '<li><span class="dot ex"></span><span>Examen ' + fmt(ex, 2) + ' × ' + Math.round(u.examen * 100) + ' %</span><b class="v">' + fmt(aporteEx, 2) + '</b></li>' +
-        (aa ? '<li><span class="dot aa"></span><span>Acciones afirmativas</span><b class="v">+' + aa + '</b></li>' : '') +
-        '</ul>' + (aporteGrado + aporteEx + aa > 1000 ? '<p class="calc-mini">La nota de postulación no puede pasar de 1000 puntos.</p>' : '');
+      var ex = valor * u.examen, total = Math.min(1000, grado + ex + aa);
+      html = '<span class="calc-k">Tu nota de postulación · ' + st.u + '</span>' +
+        '<div class="calc-big">' + fmt(total, 2) + '<small> /1000</small></div>' +
+        '<div class="calc-bar"><i style="width:' + grado / 10 + '%"></i><i class="ex" style="width:' + ex / 10 + '%"></i>' +
+        (aa ? '<i class="aa" style="width:' + Math.max(0, total - grado - ex) / 10 + '%"></i>' : '') + '</div>' +
+        '<div class="calc-pills"><span><i class="d"></i>Nota de grado <b>' + fmt(grado, 2) + '</b></span>' +
+        '<span><i class="d ex"></i>Examen <b>' + fmt(ex, 2) + '</b></span>' +
+        (aa ? '<span><i class="d aa"></i>Adicionales <b>+' + aa + '</b></span>' : '') + '</div>';
     } else {
-      if (isNaN(meta)) { out.className = 'calc-res vacio'; out.innerHTML = '<p>Ahora escribe la nota de postulación que quieres alcanzar, sobre 1000.</p>'; return; }
-      if (meta <= 0 || meta > 1000) err.push('La meta va de 1 a 1000.');
-      if (err.length) { out.className = 'calc-res error'; out.innerHTML = '<p>' + err.join(' ') + '</p>'; return; }
-      var necesita = (meta - aporteGrado - aa) / u.examen;
-      var maximo = Math.min(1000, aporteGrado + 1000 * u.examen + aa);
+      var necesita = (valor - grado - aa) / u.examen;
       if (necesita > 1000) {
-        out.className = 'calc-res alerta';
-        out.innerHTML = '<span class="calc-k">Meta de ' + fmt(meta, 2) + ' en la ' + st.u + '</span>' +
-          '<div class="calc-big sm">No alcanzable</div>' +
-          '<p>Con tu nota de grado, aunque obtengas 1000 en el examen llegarías a <b>' + fmt(maximo, 2) + '</b>. Revisa carreras con un puntaje de referencia más cercano o consulta si te corresponden acciones afirmativas.</p>';
-        return;
+        alerta = true;
+        html = '<span class="calc-k">Meta ' + fmt(valor, 0) + ' · ' + st.u + '</span>' +
+          '<div class="calc-big">No alcanzable</div>' +
+          '<p>Tu máximo posible es <b>' + fmt(Math.min(1000, grado + 1000 * u.examen + aa), 2) + '</b>.</p>';
+      } else if (necesita <= 0) {
+        html = '<span class="calc-k">Meta ' + fmt(valor, 0) + ' · ' + st.u + '</span>' +
+          '<div class="calc-big" style="font-size:clamp(30px,6vw,40px)">¡Ya la alcanzas!</div>';
+      } else {
+        html = '<span class="calc-k">Necesitas en el examen · ' + st.u + '</span>' +
+          '<div class="calc-big">' + fmt(necesita, 2) + '<small> /1000</small></div>' +
+          '<div class="calc-bar"><i class="ex" style="width:' + necesita / 10 + '%"></i></div>' +
+          '<div class="calc-pills"><span><i class="d ex"></i><b>' + fmt(necesita / 10, 1) + ' %</b> del examen</span>' +
+          (g.preguntas ? '<span><i class="d ex"></i>≈ <b>' + Math.ceil(g.preguntas * necesita / 1000 - 1e-9) + '/' + g.preguntas + '</b> correctas</span>' : '') + '</div>';
       }
-      if (necesita <= 0) {
-        out.className = 'calc-res';
-        out.innerHTML = '<span class="calc-k">Meta de ' + fmt(meta, 2) + ' en la ' + st.u + '</span><div class="calc-big sm">Ya la alcanzas</div><p>Tu nota de grado y tus puntos adicionales ya suman esa meta. Igual debes rendir el examen.</p>';
-        return;
-      }
-      var pct = necesita / 10, extra = '';
-      if (grupo.preguntas) {
-        extra = '<li><span class="dot ex"></span><span>Equivale a unas <b>' + Math.ceil(grupo.preguntas * necesita / 1000 - 1e-9) + ' de ' + grupo.preguntas + '</b> preguntas correctas' +
-          (st.u === 'EPN' ? ', si aciertas el mismo porcentaje en cada área' : '') + '</span></li>';
-      }
-      out.className = 'calc-res';
-      out.innerHTML =
-        '<span class="calc-k">Para llegar a ' + fmt(meta, 2) + ' en la ' + st.u + ' necesitas en el examen</span>' +
-        '<div class="calc-big">' + fmt(necesita, 2) + '<small> / 1000</small></div>' +
-        '<div class="calc-bar" aria-hidden="true"><i class="ex" style="width:' + pct + '%"></i></div>' +
-        '<ul class="calc-desg"><li><span class="dot ex"></span><span>Es el <b>' + fmt(pct, 1) + ' %</b> del puntaje del examen</span></li>' + extra +
-        '<li><span class="dot"></span><span>Tu nota de grado ya aporta</span><b class="v">' + fmt(aporteGrado, 2) + '</b></li>' +
-        (aa ? '<li><span class="dot aa"></span><span>Acciones afirmativas</span><b class="v">+' + aa + '</b></li>' : '') + '</ul>';
     }
+    html += '<p><a href="https://edwiningav-gif.github.io/simulador-gratuito/" target="_blank" rel="noopener">Ponte a prueba en el simulador gratuito →</a></p>';
+    res.className = 'calc-res' + (alerta ? ' alerta' : '');
+    res.innerHTML = html;
+    res.hidden = false;
+    res.style.animation = 'none'; void res.offsetWidth; res.style.animation = '';
+    if (res.getBoundingClientRect().bottom > window.innerHeight) res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  $$('.calc-uni .chip').forEach(function (c) { c.addEventListener('click', function () { st.u = c.getAttribute('data-u'); pintarUni(); calcular(); }); });
-  $$('.calc-modo button').forEach(function (b) { b.addEventListener('click', function () { st.modo = b.getAttribute('data-m'); pintarModo(); calcular(); }); });
-  $('#calc-grupo').addEventListener('change', function () { st.grupo = parseInt(this.value, 10); calcular(); });
-  $$('input, select').forEach(function (i) { i.addEventListener('input', calcular); i.addEventListener('change', calcular); });
-  pintarUni(); pintarModo(); calcular();
+  $$('.calc-uni button').forEach(function (b) { b.addEventListener('click', function () { st.u = b.getAttribute('data-u'); pintar(); limpiar(); }); });
+  $$('.calc-modo button').forEach(function (b) { b.addEventListener('click', function () { st.modo = b.getAttribute('data-m'); pintar(); limpiar(); }); });
+  $('#calc-grupo').addEventListener('change', function () { st.grupo = parseInt(this.value, 10); limpiar(); });
+  $$('input, #aa-vul').forEach(function (i) { i.addEventListener('input', function () { pintar(); limpiar(); }); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); calcular(); });
+  pintar();
 })();
