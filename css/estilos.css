@@ -489,3 +489,7 @@ body.menu-open { overflow: hidden; }
 .card-art:has(.card-photo) { height: 180px; background: var(--navy); }
 .card-art:has(.card-photo)::before { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(11, 31, 75, 0) 45%, rgba(11, 31, 75, .45) 100%); box-shadow: inset 0 -4px 0 var(--gold); }
 .card-art:has(.card-photo)::after, .card-art:has(.card-photo) .ico { display: none; }
+
+/* Foto ilustrativa bajo el título de una sección */
+.sec-head .sec-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; margin-top: 28px; box-shadow: 0 2px 4px rgba(11, 31, 75, .05), 0 14px 30px rgba(11, 31, 75, .12), inset 0 -4px 0 var(--gold); border-bottom: 4px solid var(--gold); }
+@media (max-width: 900px) { .sec-head .sec-photo { aspect-ratio: 16 / 9; margin-top: 20px; } }
