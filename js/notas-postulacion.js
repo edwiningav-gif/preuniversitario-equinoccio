@@ -1,10 +1,7 @@
-/* Notas de postulación 2027 — buscador por carrera.
+/* Notas de postulación 2027 — buscador sencillo por carrera.
    Estimación propia del Preuniversitario Equinoccio con datos públicos a diciembre de 2026. */
 (function () {
 "use strict";
-var T = {A:"Media-alta", M:"Media", B:"Baja", X:"Muy baja"};
-var TD = {A:"Hay un dato oficial publicado, o dos fuentes que coinciden.", M:"Hay un dato oficial vigente, pero es un piso o no se puede contrastar.", B:"Sale de una lista no oficial o de un dato antiguo, o las fuentes discrepan.", X:"Referencia de 2020 a 2022, quizá muy desactualizada. Confírmala antes de decidir."};
-
 var U = [
 {id:"uce",short:"UCE",name:"Universidad Central del Ecuador",kind:"cohort",
  cLabel:"Cohorte oficial UCE, 2.º periodo 2025",dLabel:"Referencia externa 2026",
@@ -152,63 +149,50 @@ var U = [
 
 function num(s){return s===""||s===undefined?null:Number(s)}
 function norm(s){return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9ñ ]+/g," ").replace(/\s+/g," ").trim()}
-function median(a){var s=a.slice().sort(function(x,y){return x-y}),m=Math.floor(s.length/2);return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2)}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
-function each(list,fn){Array.prototype.forEach.call(list,fn)}
+function each(l,f){Array.prototype.forEach.call(l,f)}
+function plural(n,a,b){return n+" "+(n===1?a:b)}
 if(!$("np-app"))return;
 
-var ALIAS={
- "pedagogia de los idiomas nacionales y extranjeros ingles":"Pedagogía de los Idiomas (Inglés)",
- "pedagogia de los idiomas nacionales y extranjeros":"Pedagogía de los Idiomas (Inglés)",
- "seguridad ciudadana y ciencias policiales carrera focalizada":"Seguridad Ciudadana y Ciencias Policiales"
-};
+var ALIAS={"pedagogia de los idiomas nacionales y extranjeros ingles":"Pedagogía de los Idiomas (Inglés)","pedagogia de los idiomas nacionales y extranjeros":"Pedagogía de los Idiomas (Inglés)","seguridad ciudadana y ciencias policiales carrera focalizada":"Seguridad Ciudadana y Ciencias Policiales"};
 var FAM=[
- ["Educación",/educacion|pedagogia|psicopedagogia|entrenamiento deportivo|psicologia educativa/],
- ["Salud",/medicina(?! veterinaria)|enfermeria|odontologia|obstetricia|fisioterapia|laboratorio clinico|nutricion|imagenologia|fonoaudiologia|terapia ocupacional|prehospitalaria|promocion de la salud|bioquimica|biomedicina|psicologia clinica/],
- ["Agro y veterinaria",/agronomia|agropecuaria|veterinaria|zootecnia|acuicultura|agricola/],
- ["Computación y telecomunicaciones",/software|computacion|sistemas de informacion|tecnologias de la informacion|ciencia de datos|telecomunicaciones|redes|electronica/],
- ["Artes, arquitectura y diseño",/diseno|artes|danza|textil|arquitectura/],
- ["Química, ambiente y recursos",/quimica|ambiental|recursos naturales|forestal|petroleos|petroquimica|minas|geologia|oceanografia|agua y saneamiento|bioprocesos|biotecnologia|alimentos|agroindustria|nanotecnologia/],
- ["Ingeniería y producción",/civil|industrial|produccion|mecanica|mecatronica|electricidad|electromecanica|automotriz|materiales|mantenimiento|automatizacion|aeronautica|logistica|transporte|geoespaciales|riesgos laborales/],
- ["Ciencias exactas y naturales",/matematica|fisica|estadistica|biologia/],
- ["Negocios y economía",/economia|administracion|finanzas|contabilidad|mercadotecnia|comercio|turismo|gastronomia/],
- ["Sociales, derecho y comunicación",/derecho|politicas|sociologia|trabajo social|comunicacion|publicidad|antropologia|historia|filosofia|arqueologia|psicologia|seguridad|criminal|inteligencia estrategica/]
+ ["edu",/educacion|pedagogia|psicopedagogia|entrenamiento deportivo|psicologia educativa/],
+ ["salud",/medicina(?! veterinaria)|enfermeria|odontologia|obstetricia|fisioterapia|laboratorio clinico|nutricion|imagenologia|fonoaudiologia|terapia ocupacional|prehospitalaria|promocion de la salud|bioquimica|biomedicina|psicologia clinica/],
+ ["agro",/agronomia|agropecuaria|veterinaria|zootecnia|acuicultura|agricola/],
+ ["tic",/software|computacion|sistemas de informacion|tecnologias de la informacion|ciencia de datos|telecomunicaciones|redes|electronica/],
+ ["arte",/diseno|artes|danza|textil|arquitectura/],
+ ["tierra",/quimica|ambiental|recursos naturales|forestal|petroleos|petroquimica|minas|geologia|oceanografia|agua y saneamiento|bioprocesos|biotecnologia|alimentos|agroindustria|nanotecnologia/],
+ ["ing",/civil|industrial|produccion|mecanica|mecatronica|electricidad|electromecanica|automotriz|materiales|mantenimiento|automatizacion|aeronautica|logistica|transporte|geoespaciales|riesgos laborales/],
+ ["cien",/matematica|fisica|estadistica|biologia/],
+ ["neg",/economia|administracion|finanzas|contabilidad|mercadotecnia|comercio|turismo|gastronomia/],
+ ["soc",/derecho|politicas|sociologia|trabajo social|comunicacion|publicidad|antropologia|historia|filosofia|arqueologia|psicologia|seguridad|criminal|inteligencia estrategica/]
 ];
-var SYN={medico:"medicina",doctor:"medicina",sistemas:"sistemas informacion computacion software",informatica:"computacion software informacion",programacion:"software",programador:"software",ingles:"idiomas ingles",idiomas:"idiomas",profesor:"pedagogia educacion",docente:"pedagogia educacion",maestro:"pedagogia educacion",abogado:"derecho",leyes:"derecho",psicologo:"psicologia",enfermero:"enfermeria",dentista:"odontologia",contador:"contabilidad",veterinario:"veterinaria",policia:"seguridad policiales",arquitecto:"arquitectura",ia:"inteligencia artificial datos",negocios:"administracion empresas",marketing:"mercadotecnia",robotica:"mecatronica",nutricionista:"nutricion",periodismo:"comunicacion",ambiente:"ambiental",petroleo:"petroleos",carros:"automotriz",autos:"automotriz"};
+var SYN={medico:"medicina",doctor:"medicina",sistemas:"sistemas informacion computacion software",informatica:"computacion software informacion",programacion:"software",programador:"software",ingles:"idiomas ingles",profesor:"pedagogia educacion",docente:"pedagogia educacion",maestro:"pedagogia educacion",abogado:"derecho",leyes:"derecho",psicologo:"psicologia",enfermero:"enfermeria",dentista:"odontologia",contador:"contabilidad",veterinario:"veterinaria",policia:"seguridad policiales",arquitecto:"arquitectura",ia:"inteligencia artificial datos",negocios:"administracion empresas",marketing:"mercadotecnia",robotica:"mecatronica",nutricionista:"nutricion",periodismo:"comunicacion",ambiente:"ambiental",petroleo:"petroleos",carros:"automotriz",autos:"automotriz"};
 var STOP={de:1,la:1,las:1,los:1,y:1,e:1,en:1,el:1,del:1,a:1};
+/* Confianza en palabras simples */
+var CONF={A:["s","Dato confiable"],M:["s","Dato confiable"],B:["a","Dato aproximado"],X:["o","Dato antiguo"]};
 
 /* ---------- datos ---------- */
-var ALL=[],CAR={},CARL=[];
+var CAR={},CARL=[],NOF=0;
 U.forEach(function(u){
-  u.items=u.rows.map(function(r){
-    var p=r.split("|"),c=num(p[1]),d=num(p[2]),x=num(p[3]),y=num(p[4]),parts=p[0].split(" — ");
-    var est=Math.max(c===null?-1:c,d===null?-1:d),conf,why;
-    if(u.kind==="epn"){
-      if(d===null){conf="B";why="Solo se conoce el mínimo oficial 2026-A, que es un piso. El corte real suele ser más alto."}
-      else if(d<c){conf="B";why="La referencia externa queda por debajo del mínimo vigente, por eso se usa el mínimo."}
-      else{conf="M";why="Se usa la referencia externa porque supera el mínimo oficial 2026-A."}
-    }else if(u.kind==="cohort"){
-      if(d===null){conf="M";why="Solo hay puntaje de cohorte oficial (2.º periodo 2025), sin otra fuente para contrastar."}
-      else if(Math.abs(d-c)>80){conf="B";why="El cohorte oficial ("+c+") y la referencia externa ("+d+") difieren en más de 80 puntos.";if(d>=1000&&c<700)why+=" Un 1000 es poco verosímil: el cohorte oficial es la referencia más sólida."}
-      else{conf="A";why="El cohorte oficial y la referencia externa son cercanos."}
-    }else if(u.kind==="floor"){conf="A";why="800 es el mínimo oficial para aprobar la evaluación. Es un piso, no el corte real."}
-    else{conf=u.conf;why=TD[conf]}
+  u.rows.forEach(function(r){
+    var p=r.split("|"),c=num(p[1]),d=num(p[2]),parts=p[0].split(" — ");
+    var est=Math.max(c===null?-1:c,d===null?-1:d),conf;
+    if(u.kind==="epn")conf=(d===null||d<c)?"B":"M";
+    else if(u.kind==="cohort")conf=d===null?"M":(Math.abs(d-c)>80?"B":"A");
+    else if(u.kind==="floor")conf="A";
+    else conf=u.conf;
     var title=parts[0],cname=ALIAS[norm(title)]||title,ck=norm(cname);
-    var it={u:u,title:title,det:parts[1]||"",c:c,d:d,x:x,y:y,est:est,conf:conf,why:why,ck:ck};
-    if(!CAR[ck]){var fam="Otras";for(var i=0;i<FAM.length;i++){if(FAM[i][1].test(ck)){fam=FAM[i][0];break}}CAR[ck]={key:ck,name:cname,fam:fam,items:[],words:ck.split(" ")};CARL.push(CAR[ck])}
-    CAR[ck].items.push(it);
-    return it;
+    if(!CAR[ck]){var fam="";for(var i=0;i<FAM.length;i++){if(FAM[i][1].test(ck)){fam=FAM[i][0];break}}CAR[ck]={key:ck,name:cname,fam:fam,items:[],words:ck.split(" ")};CARL.push(CAR[ck])}
+    CAR[ck].items.push({u:u,det:parts[1]||"",est:est,conf:conf});NOF++;
   });
-  u.items.forEach(function(i){ALL.push(i)});
 });
-CARL.forEach(function(c){c.unis={};c.items.forEach(function(i){c.unis[i.u.id]=1});c.nu=Object.keys(c.unis).length;var v=c.items.map(function(i){return i.est});c.min=Math.min.apply(null,v);c.max=Math.max.apply(null,v)});
-function uconf(u){var c={};u.items.forEach(function(i){c[i.conf]=(c[i.conf]||0)+1});return Object.keys(c).sort(function(a,b){return c[b]-c[a]})[0]}
-function uniById(id){return U.filter(function(x){return x.id===id})[0]}
+CARL.forEach(function(c){var s={};c.items.forEach(function(i){s[i.u.id]=1});c.nu=Object.keys(s).length;c.min=Math.min.apply(null,c.items.map(function(i){return i.est}))});
 
 /* ---------- búsqueda ---------- */
 function tokens(q){return norm(q).split(" ").filter(function(t){return t&&!STOP[t]})}
-function scoreCareer(c,qn,toks){
+function score(c,qn,toks){
   if(!toks.length)return 0;
   if(c.key===qn)return 1000;
   var s=0,hit=0,soft=0;
@@ -218,194 +202,89 @@ function scoreCareer(c,qn,toks){
     var syn=SYN[t];
     if(syn){var k=syn.split(" ").filter(function(sw){return c.words.some(function(w){return w.indexOf(sw)===0})}).length;if(k){soft++;s+=k*15}}
   });
-  if(hit+soft===toks.length)s+=200+hit*20+soft*12;
-  else if(hit+soft>0)s+=60*(hit+soft)/toks.length;
+  if(hit+soft===toks.length)s+=200+hit*20+soft*12;else if(hit+soft>0)s+=60*(hit+soft)/toks.length;
   if(s>0){s+=c.nu*2;s-=c.key.length*.15}
   return s;
 }
-function searchCareers(q){
-  var qn=norm(q),toks=tokens(q);
-  return CARL.map(function(c){return {c:c,s:scoreCareer(c,qn,toks)}}).filter(function(r){return r.s>0}).sort(function(a,b){return b.s-a.s});
-}
+function search(q){var qn=norm(q),t=tokens(q);return CARL.map(function(c){return {c:c,s:score(c,qn,t)}}).filter(function(r){return r.s>0}).sort(function(a,b){return b.s-a.s})}
 function similar(c){
-  return CARL.filter(function(o){return o!==c&&o.fam===c.fam}).map(function(o){
-    var shared=o.words.filter(function(w){return w.length>3&&c.words.indexOf(w)>-1}).length;
-    return {o:o,s:shared*10+o.nu-Math.abs(o.max-c.max)/40};
+  return CARL.filter(function(o){return o!==c&&o.fam&&o.fam===c.fam}).map(function(o){
+    var sh=o.words.filter(function(w){return w.length>3&&c.words.indexOf(w)>-1}).length;
+    return {o:o,s:sh*10+o.nu};
   }).sort(function(a,b){return b.s-a.s}).slice(0,6).map(function(r){return r.o});
 }
 
-/* ---------- utilidades de dibujo ---------- */
-var st={mode:"buscar",career:null,mine:null,uni:"uce",conf:"",sort:"desc",limit:40};
-function pos(v){return Math.max(0,Math.min(100,(v-500)/5))}
-function plural(n,a,b){return n+" "+(n===1?a:b)}
-function diffTag(est){
-  if(st.mine===null)return "";
-  var d=st.mine-est;
-  if(d>=40)return '<span class="np-diff up">+'+d+' sobre</span>';
-  if(d>=-40)return '<span class="np-diff near">'+(d>=0?"+":"−")+Math.abs(d)+' · al límite</span>';
-  return '<span class="np-diff down">−'+Math.abs(d)+' bajo</span>';
+/* ---------- dibujo ---------- */
+var mine=null,current=null,isExample=true;
+function status(est){
+  if(mine===null)return "";
+  var d=mine-est;
+  if(d>=0)return '<span class="np-status ok">✓ Alcanzas</span>';
+  return '<span class="np-status '+(d>=-30?'near':'no')+'">Te faltan '+(-d)+'</span>';
 }
-function detail(i){
-  var u=i.u,h='<dl style="display:contents">';
-  h+='<div><dt>'+esc(u.cLabel)+'</dt><dd>'+(i.c===null?'No publicado':i.c)+'</dd></div>';
-  h+='<div><dt>'+esc(u.dLabel)+'</dt><dd>'+(i.d===null?'Sin referencia':i.d)+'</dd></div>';
-  if(u.kind==="epn")h+='<div><dt>Cupos ofertados 2026-A</dt><dd>'+i.x+'</dd></div><div><dt>Cupos remanentes</dt><dd>'+i.y+' · '+Math.round((1-i.y/i.x)*100)+' % ocupados</dd></div>';
-  if(u.kind==="uta")h+='<div><dt>Cupos remanentes 2.ª etapa 2022</dt><dd>'+i.x+'</dd></div>';
-  h+='<div><dt>Universidad</dt><dd>'+esc(u.name)+'</dd></div><div><dt>Año del dato</dt><dd>'+esc(u.year)+'</dd></div></dl><p>'+esc(i.why)+'</p>';
-  return h;
+function render(others){
+  var res=$("np-res"),sim=$("np-sim");
+  if(!current){res.innerHTML="";sim.innerHTML="";return}
+  var c=current,its=c.items.slice().sort(function(a,b){return b.est-a.est});
+  var k=mine===null?0:its.filter(function(i){return mine>=i.est}).length;
+  var line=isExample?'Ejemplo. Escribe tu carrera arriba y pulsa <b>Buscar</b>.':'Está en <b>'+plural(c.nu,"universidad","universidades")+'</b>. De la nota más alta a la más baja.';
+  if(mine!==null)line+='<br>Con <b>'+mine+'</b> alcanzas <b>'+k+' de '+its.length+'</b>'+(its.length>c.nu?' opciones':'')+'.';
+  var used={};its.forEach(function(i){used[i.conf]=1});
+  var legend=[["s","Dato confiable","publicado por la universidad"],["a","Dato aproximado","de otras fuentes"],["o","Dato antiguo","de 2020 a 2022, confírmalo"]].filter(function(l){return its.some(function(i){return CONF[i.conf][0]===l[0]})});
+  res.innerHTML='<div class="np-head"><img src="assets/img/matty-descubriendo.png" alt="" width="56" height="76"><div><h2>'+esc(c.name)+'</h2><p>'+line+'</p></div></div>'+
+    (others&&others.length?'<div class="np-other"><span>¿Buscabas otra?</span>'+others.map(function(o){return '<button type="button" class="np-chip" data-k="'+esc(o.key)+'">'+esc(o.name)+'</button>'}).join("")+'</div>':'')+
+    '<div class="np-cards">'+its.map(function(i){
+      var cf=CONF[i.conf],ok=mine!==null&&mine>=i.est;
+      return '<div class="np-card'+(ok?' ok':'')+'"><span class="np-uni">'+esc(i.u.short)+'</span><span class="np-name">'+esc(i.u.name)+'</span>'+
+        '<span class="np-info">'+(i.det?'<span>'+esc(i.det)+'</span>':'')+'<span class="np-dot '+cf[0]+'">'+cf[1]+'</span></span>'+
+        '<span class="np-score">'+i.est+'</span>'+(status(i.est)||'<span></span>')+'</div>';
+    }).join("")+'</div>'+
+    '<p class="np-legend">'+legend.map(function(l){return '<span><span class="np-dot '+l[0]+'">'+l[1]+'</span>: '+l[2]+'</span>'}).join("")+'</p>';
+  each(res.querySelectorAll(".np-chip"),function(b){b.addEventListener("click",function(){go(CAR[b.getAttribute("data-k")],false)})});
+  var s=similar(c);
+  sim.innerHTML=s.length?'<h3>Carreras parecidas</h3><div class="np-simgrid">'+s.map(function(o){
+    return '<button type="button" class="np-simcard" data-k="'+esc(o.key)+'"><b>'+esc(o.name)+'</b><span>Desde <strong>'+o.min+'</strong> · '+plural(o.nu,"universidad","universidades")+'</span></button>';
+  }).join("")+'</div>':'';
+  each(sim.querySelectorAll(".np-simcard"),function(b){b.addEventListener("click",function(){go(CAR[b.getAttribute("data-k")],true)})});
 }
-var CHEV='<svg class="np-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-function row(i,lead,isUni,t,s){
-  var mk=st.mine===null?"":'<span class="np-mark" style="left:'+pos(st.mine)+'%"></span>';
-  var reach=st.mine!==null&&st.mine>=i.est?" reach":"";
-  return '<details class="np-item c'+i.conf+reach+'"><summary class="np-sum">'+
-    '<span class="np-rank'+(isUni?' u':'')+'">'+esc(lead)+'</span>'+
-    '<div class="np-nm"><b>'+esc(t)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>'+
-    '<div class="np-gauge" aria-hidden="true"><span class="np-fill" style="width:'+pos(i.est)+'%"></span>'+mk+'</div>'+
-    '<div class="np-sc">'+i.est+'<small>estimada</small></div>'+
-    '<div class="np-tg"><span class="np-conf '+i.conf+'">'+T[i.conf]+'</span>'+diffTag(i.est)+'</div>'+CHEV+
-    '</summary><div class="np-det">'+detail(i)+'</div></details>';
-}
-var SCALE='<div class="np-scale" aria-hidden="true"><span></span><span></span><span class="t"><span>500</span><span>600</span><span>700</span><span>800</span><span>900</span><span>1000</span></span><span></span><span></span><span></span></div>';
-function say(html){$("np-say").innerHTML=html}
-function bindCareer(scope,sel){each(scope.querySelectorAll(sel),function(b){b.addEventListener("click",function(){var o=CAR[b.getAttribute("data-k")];$("np-q").value=o.name;showCareer(o,true)})})}
-
-/* ---------- vista: buscar ---------- */
-function renderCareer(){
-  var res=$("np-results"),simEl=$("np-similar");
-  if(!st.career){res.innerHTML="";simEl.innerHTML="";return}
-  var c=st.career,its=c.items.slice().sort(function(a,b){return b.est-a.est});
-  var v=its.map(function(i){return i.est}),avg=Math.round(v.reduce(function(a,b){return a+b},0)/v.length);
-  var high=its[0],low=its[its.length-1];
-  var reach=st.mine===null?null:its.filter(function(i){return st.mine>=i.est}).length;
-  var weak=its.filter(function(i){return i.conf==="X"||i.conf==="B"}).length;
-  var h='<div class="np-rhead"><div class="np-title"><h2 class="h2">'+esc(c.name)+'</h2><span class="np-fam">'+esc(c.fam)+'</span></div>'+
-    '<p class="np-sub">Se ofrece en <b>'+plural(c.nu,"universidad","universidades")+'</b>'+(its.length>c.nu?' ('+its.length+' opciones entre sedes y modalidades)':'')+'. Ordenadas de la nota más alta a la más baja.</p>'+
-    '<div id="np-also"></div>'+
-    '<div class="np-kpis">'+
-      '<div class="np-kpi"><span>Más exigente</span><b>'+high.est+'</b><small>'+esc(high.u.short)+(high.det?' · '+esc(high.det):'')+'</small></div>'+
-      '<div class="np-kpi"><span>Más accesible</span><b>'+low.est+'</b><small>'+esc(low.u.short)+(low.det?' · '+esc(low.det):'')+'</small></div>'+
-      '<div class="np-kpi"><span>Promedio</span><b>'+avg+'</b><small>de '+plural(its.length,"opción","opciones")+'</small></div>'+
-      (reach===null?'<div class="np-kpi"><span>Tu nota</span><b>—</b><small>Escríbela arriba para comparar</small></div>':'<div class="np-kpi hl"><span>Con '+st.mine+' alcanzas</span><b>'+reach+' de '+its.length+'</b><small>'+(reach?'opciones de esta carrera':'Te faltan '+(low.est-st.mine)+' para la más accesible')+'</small></div>')+
-    '</div>';
-  if(weak)h+='<p class="np-warn">Compara con cuidado: '+(weak===its.length?'todas estas opciones tienen':weak+' de estas opciones tienen')+' confianza baja o muy baja (datos no oficiales, antiguos o con fuentes que no coinciden).</p>';
-  h+='</div>'+SCALE+'<div class="np-list">'+its.map(function(i){return row(i,i.u.short,true,i.u.name,i.det)}).join("")+'</div>';
-  res.innerHTML=h;
-  var sims=similar(c);
-  if(sims.length){
-    simEl.innerHTML='<div class="np-sim"><h3>Carreras similares</h3><p>Del área de '+esc(c.fam)+'. Toca una para ver en qué universidades está.</p><div class="np-simgrid">'+
-      sims.map(function(o){
-        var k=st.mine===null?0:o.items.filter(function(i){return st.mine>=i.est}).length;
-        return '<button type="button" class="np-simcard" data-k="'+esc(o.key)+'"><b>'+esc(o.name)+'</b><span class="r">Desde <strong>'+o.min+'</strong>'+(o.max!==o.min?' hasta '+o.max:'')+'</span><span class="unis">'+Object.keys(o.unis).map(function(id){return '<i>'+esc(uniById(id).short)+'</i>'}).join("")+'</span>'+(k?'<span class="fit">Alcanzas '+k+' de '+o.items.length+'</span>':'')+'</button>';
-      }).join("")+'</div></div>';
-    bindCareer(simEl,".np-simcard");
-  }else simEl.innerHTML="";
-  if(st.mine===null)say('Encontré <b>'+esc(c.name)+'</b> en '+plural(c.nu,"universidad","universidades")+'. Escribe tu nota para saber dónde llegas.');
-  else if(reach===its.length)say('Con <b>'+st.mine+'</b> alcanzas la estimación de <b>'+esc(c.name)+'</b> en todas sus opciones. ¡Vas muy bien! Igual revisa la confianza.');
-  else if(reach)say('Con <b>'+st.mine+'</b> alcanzas <b>'+esc(c.name)+'</b> en <b>'+reach+' de '+its.length+'</b> opciones. Las verdes son las que cubres.');
-  else say('Con <b>'+st.mine+'</b> todavía no alcanzas <b>'+esc(c.name)+'</b>. Mira las carreras similares, o ¡a seguir subiendo!');
-}
-function showCareer(c,scroll){
-  if(st.mode!=="buscar")setMode("buscar");
-  st.career=c;hideSugg();$("np-err").hidden=true;renderCareer();
-  if(scroll)$("np-results").scrollIntoView({behavior:"smooth",block:"start"});
+function go(c,scroll,others){
+  current=c;isExample=false;$("np-q").value=c.name;hideSugg();$("np-err").hidden=true;render(others);
+  if(scroll)$("np-res").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function runSearch(){
   var q=$("np-q").value.trim(),err=$("np-err");
-  if(st.mode!=="buscar")setMode("buscar");
-  if(!q){err.textContent="Escribe el nombre de una carrera, por ejemplo Medicina o Software.";err.hidden=false;$("np-q").focus();return}
-  var r=searchCareers(q);
-  if(!r.length){
-    st.career=null;renderCareer();err.hidden=true;
-    $("np-results").innerHTML='<div class="np-empty"><img src="assets/img/matty-observando.png" alt=""><span>No encontré «'+esc(q)+'» en estas diez universidades. Prueba con otra palabra (por ejemplo «salud», «sistemas» o «profesor») o elige una de las más buscadas.</span></div>';
-    say('No encontré «'+esc(q)+'». Prueba con otra palabra.');return;
-  }
-  showCareer(r[0].c,true);
-  var others=r.slice(1).filter(function(x){return x.s>=150}).slice(0,6);
-  if(others.length){
-    var box=$("np-also");box.className="np-also";
-    box.innerHTML='<span>¿Buscabas otra? También coincide:</span>'+others.map(function(x){return '<button type="button" class="np-chip" data-k="'+esc(x.c.key)+'">'+esc(x.c.name)+'</button>'}).join("");
-    bindCareer(box,".np-chip");
-  }
+  if(!q){err.textContent="Escribe una carrera, por ejemplo Medicina.";err.hidden=false;$("np-q").focus();return}
+  var r=search(q);
+  if(!r.length){current=null;render();$("np-sim").innerHTML="";err.hidden=true;
+    $("np-res").innerHTML='<div class="np-empty"><img src="assets/img/matty-observando.png" alt=""><span>No encontré «'+esc(q)+'». Prueba con otra palabra, como «salud», «sistemas» o «profesor».</span></div>';return}
+  go(r[0].c,true,r.slice(1).filter(function(x){return x.s>=150}).slice(0,4).map(function(x){return x.c}));
 }
 
-/* ---------- sugerencias mientras escribes ---------- */
+/* ---------- sugerencias ---------- */
 var sugg=$("np-sugg"),qin=$("np-q"),sel=-1,cur=[];
 function hideSugg(){sugg.hidden=true;qin.setAttribute("aria-expanded","false");qin.removeAttribute("aria-activedescendant");sel=-1}
 function showSugg(){
-  var q=qin.value.trim();
-  if(q.length<2){hideSugg();return}
-  cur=searchCareers(q).slice(0,8);
-  if(!cur.length){hideSugg();return}
-  sugg.innerHTML=cur.map(function(r,i){return '<li role="option" id="np-opt'+i+'" aria-selected="false" data-i="'+i+'"><span>'+esc(r.c.name)+'</span><small>'+plural(r.c.nu,"universidad","universidades")+'</small></li>'}).join("");
+  var q=qin.value.trim();if(q.length<2){hideSugg();return}
+  cur=search(q).slice(0,6);if(!cur.length){hideSugg();return}
+  sugg.innerHTML=cur.map(function(r,i){return '<li role="option" id="np-opt'+i+'" aria-selected="false" data-i="'+i+'">'+esc(r.c.name)+'</li>'}).join("");
   sugg.hidden=false;qin.setAttribute("aria-expanded","true");sel=-1;
-  each(sugg.children,function(li){li.addEventListener("mousedown",function(e){e.preventDefault();var c=cur[+li.getAttribute("data-i")].c;qin.value=c.name;showCareer(c,true)})});
-}
-function moveSel(d){
-  if(sugg.hidden||!cur.length)return;
-  sel=(sel+d+cur.length)%cur.length;
-  each(sugg.children,function(li,i){li.setAttribute("aria-selected",i===sel?"true":"false")});
-  qin.setAttribute("aria-activedescendant","np-opt"+sel);
+  each(sugg.children,function(li){li.addEventListener("mousedown",function(e){e.preventDefault();go(cur[+li.getAttribute("data-i")].c,true)})});
 }
 qin.addEventListener("input",showSugg);
 qin.addEventListener("blur",function(){setTimeout(hideSugg,120)});
 qin.addEventListener("keydown",function(e){
-  if(e.key==="ArrowDown"){e.preventDefault();moveSel(1)}
-  else if(e.key==="ArrowUp"){e.preventDefault();moveSel(-1)}
+  if(sugg.hidden||!cur.length)return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+cur.length)%cur.length;each(sugg.children,function(li,i){li.setAttribute("aria-selected",i===sel?"true":"false")});qin.setAttribute("aria-activedescendant","np-opt"+sel)}
   else if(e.key==="Escape")hideSugg();
-  else if(e.key==="Enter"&&sel>-1&&!sugg.hidden){e.preventDefault();var c=cur[sel].c;qin.value=c.name;showCareer(c,true)}
+  else if(e.key==="Enter"&&sel>-1){e.preventDefault();go(cur[sel].c,true)}
 });
 $("np-form").addEventListener("submit",function(e){e.preventDefault();runSearch()});
-
-["Medicina","Software","Derecho","Enfermería","Ingeniería Civil","Psicología Clínica","Economía","Administración de Empresas"].forEach(function(n){
+$("np-mine").addEventListener("input",function(e){var v=parseInt(e.target.value,10);mine=(isNaN(v)||v<0||v>1000)?null:v;render()});
+["Medicina","Software","Derecho","Enfermería","Ingeniería Civil"].forEach(function(n){
   var c=CAR[norm(n)];if(!c)return;
   var b=document.createElement("button");b.type="button";b.className="np-chip";b.textContent=n;
-  b.addEventListener("click",function(){qin.value=c.name;showCareer(c,true)});
-  $("np-quick").appendChild(b);
+  b.addEventListener("click",function(){go(c,true)});$("np-quick").appendChild(b);
 });
-$("np-mine").addEventListener("input",function(e){var v=parseInt(e.target.value,10);st.mine=(isNaN(v)||v<0||v>1000)?null:v;if(st.mode==="buscar")renderCareer();else renderExplore()});
-
-/* ---------- vista: explorar por universidad ---------- */
-var ug=$("np-unigrid");
-U.forEach(function(u){
-  var v=u.items.map(function(i){return i.est}),c=uconf(u),b=document.createElement("button");
-  b.type="button";b.className="np-ucard";b.setAttribute("data-id",u.id);
-  b.innerHTML='<b>'+esc(u.short)+'</b><span>'+esc(u.name)+'</span><span class="rng">'+Math.min.apply(null,v)+' – '+Math.max.apply(null,v)+' · '+v.length+' carreras</span><span><span class="np-conf '+c+'">'+esc(u.gen.split(" (")[0])+'</span></span>';
-  b.addEventListener("click",function(){st.uni=u.id;st.limit=40;renderExplore();$("np-uinfo").scrollIntoView({behavior:"smooth",block:"start"})});
-  ug.appendChild(b);
-});
-function renderExplore(){
-  each(ug.children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-id")===st.uni?"true":"false")});
-  var u=uniById(st.uni),v=u.items.map(function(i){return i.est});
-  $("np-uinfo").innerHTML='<div class="np-uinfo"><h3>'+esc(u.name)+'<small>'+esc(u.short)+' · '+v.length+' carreras · de '+Math.min.apply(null,v)+' a '+Math.max.apply(null,v)+' · mediana '+median(v)+' · confianza '+esc(u.gen.toLowerCase())+'</small></h3><p><b>Base:</b> '+esc(u.base)+' ('+esc(u.year)+'). '+esc(u.note)+'</p></div>';
-  var rows=u.items.filter(function(i){return !st.conf||i.conf===st.conf}).sort(function(a,b){
-    if(st.sort==="az")return a.title.localeCompare(b.title,"es");
-    return st.sort==="asc"?a.est-b.est:b.est-a.est;
-  });
-  $("np-elist").innerHTML=rows.length?SCALE+'<div class="np-list">'+rows.slice(0,st.limit).map(function(i,k){return row(i,String(k+1),false,i.title,i.det)}).join("")+'</div>':'<div class="np-empty"><img src="assets/img/matty-observando.png" alt=""><span>No hay carreras con ese nivel de confianza en esta universidad.</span></div>';
-  var m=$("np-more");m.hidden=rows.length<=st.limit;m.textContent="Ver "+Math.min(40,rows.length-st.limit)+" carreras más";
-  var k=st.mine===null?null:u.items.filter(function(i){return st.mine>=i.est}).length;
-  say(k===null?'En la <b>'+esc(u.short)+'</b> hay '+u.items.length+' carreras. Escribe tu nota para ver cuántas alcanzas.':'Con <b>'+st.mine+'</b> alcanzas <b>'+k+' de '+u.items.length+'</b> carreras de la '+esc(u.short)+'.');
-}
-$("np-conf").addEventListener("change",function(e){st.conf=e.target.value;st.limit=40;renderExplore()});
-$("np-sort").addEventListener("change",function(e){st.sort=e.target.value;renderExplore()});
-$("np-more").addEventListener("click",function(){st.limit+=40;renderExplore()});
-
-function setMode(m){
-  st.mode=m;
-  $("np-tab-buscar").setAttribute("aria-selected",m==="buscar"?"true":"false");
-  $("np-tab-explorar").setAttribute("aria-selected",m==="explorar"?"true":"false");
-  $("np-view-buscar").hidden=m!=="buscar";$("np-view-explorar").hidden=m!=="explorar";
-  if(m==="explorar")renderExplore();else renderCareer();
-}
-$("np-tab-buscar").addEventListener("click",function(){setMode("buscar")});
-$("np-tab-explorar").addEventListener("click",function(){setMode("explorar")});
-
-/* Contadores y estado inicial con un ejemplo real */
-$("np-n-ofertas").textContent=ALL.length;$("np-n-carreras").textContent=CARL.length;
-$("np-tiers").innerHTML=["A","M","B","X"].map(function(k){return '<div><span class="np-conf '+k+'">'+T[k]+'</span><span>'+TD[k]+'</span></div>'}).join("");
-var q0=(location.hash.match(/^#carrera-(.+)$/)||[])[1];
-var start=(q0&&searchCareers(decodeURIComponent(q0).replace(/-/g," "))[0])||null;
-st.career=start?start.c:CAR[norm("Medicina")];renderCareer();
-if(!start)say('¡Hola! Te muestro <b>Medicina</b> como ejemplo. Escribe la carrera que quieres y pulsa <b>Buscar</b>.');
+$("np-n-carreras").textContent=CARL.length;
+current=CAR[norm("Medicina")];render();
 })();
