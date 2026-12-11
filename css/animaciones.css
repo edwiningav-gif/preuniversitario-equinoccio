@@ -146,3 +146,6 @@
   .mo .cinta-pista { animation: none; }
 }
 @media print { .mo .r { opacity: 1 !important; transform: none !important; } .progreso, .chispa, .blob, .cinta { display: none !important; } }
+
+.card-photo { transition: transform .8s var(--ease); }
+.card:hover .card-photo { transform: scale(1.06); }
